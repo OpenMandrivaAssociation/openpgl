@@ -4,7 +4,7 @@
 Summary:	Open Path Guiding Library
 Name:		openpgl
 Version:	0.7.1
-Release:	1
+Release:	2
 Group:		Sciences/Mathematics
 License:	Apache-2.0
 URL:		https://www.openpgl.org/
@@ -13,12 +13,13 @@ Source0:	https://github.com/RenderKit/openpgl/archive/v%{version}/%{name}-%{vers
 BuildSystem:	cmake
 BuildOption:	-DOPENPGL_BUILD_TOOLS:BOOL=ON
 BuildOption:	-DOPENPGL_BUILD_CHECK_TOOL:BOOL=ON
+%ifarch %{armx}
+BuildOption:	-DOPENPGL_ISA_NEON:BOOL=ON
+BuildOption:	-DOPENPGL_ISA_NEON2X:BOOL=ON
+%else
 BuildOption:	-DOPENPGL_ISA_SSE4:BOOL=ON
 BuildOption:	-DOPENPGL_ISA_AVX2:BOOL=ON
 BuildOption:	-DOPENPGL_ISA_AVX512:BOOL=OFF
-%ifarch %{armx} aarch64
-BuildOption:	-DOPENPGL_ISA_NEON:BOOL=ON
-BuildOption:	-DOPENPGL_ISA_NEON2X:BOOL=ON
 %endif
 
 BuildRequires:	pkgconfig(tbb)
@@ -68,7 +69,11 @@ cat > pgo-train.cpp <<'EOF'
 #include <random>
 int main()
 {
+#if defined(__aarch64__) || defined(__ARM_NEON)
+	openpgl::cpp::Device device(PGL_DEVICE_TYPE_CPU_4);
+#else
 	openpgl::cpp::Device device(PGL_DEVICE_TYPE_CPU_8);
+#endif
 	openpgl::cpp::FieldConfig cfg;
 	cfg.Init(PGL_SPATIAL_STRUCTURE_KDTREE,
 		 PGL_DIRECTIONAL_DISTRIBUTION_PARALLAX_AWARE_VMM, true, 4096);
@@ -143,7 +148,12 @@ bench=$(find "$_b" -type f -name openpgl_bench -perm -111 | head -1)
 # Lookup/sample is already covered by pgo-train. benchLookUp aborts
 # when TBB max_allowed_parallelism is left at 0.
 if [ -n "$bench" ]; then
-	"$bench" -type initField -samples pgo-samples.st -field pgo-field2.gf -device CPU_8
+%ifarch aarch64 %{arm}
+	dev=CPU_4
+%else
+	dev=CPU_8
+%endif
+	"$bench" -type initField -samples pgo-samples.st -field pgo-field2.gf -device $dev
 fi
 
 %files
