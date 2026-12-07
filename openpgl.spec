@@ -4,10 +4,10 @@
 Summary:	Open Path Guiding Library
 Name:		openpgl
 Version:	0.7.1
-Release:	2
+Release:	3
 Group:		Sciences/Mathematics
 License:	Apache-2.0
-URL:		https://www.openpgl.org/
+URL:		https://github.com/OpenPathGuidingLibrary/openpgl
 Source0:	https://github.com/RenderKit/openpgl/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildSystem:	cmake
